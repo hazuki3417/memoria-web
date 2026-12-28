@@ -3,15 +3,48 @@ updates:
   - package-ecosystem: npm
     directory: /
     schedule:
-      interval: weekly
-    target-branch: develop
+      interval: daily
+      time: "12:00"
+      timezone: Asia/Tokyo
     groups:
-      npm-dependencies:
+      npm-compatible:
+        applies-to: version-updates
         patterns:
           - "*"
+        exclude-patterns:
+          - "playwright"
+          - "@playwright/*"
+        update-types:
+          - "patch"
+          - "minor"
+
+      # VRT実行環境と同期が必要な更新やmajor更新はレビュー対象とする。
+      npm-review:
+        applies-to: version-updates
+        patterns:
+          - "*"
+    open-pull-requests-limit: 5
 
   - package-ecosystem: github-actions
     directory: /
     schedule:
       interval: weekly
-    target-branch: develop
+      day: monday
+      time: "09:30"
+      timezone: Asia/Tokyo
+    groups:
+      github-actions-compatible:
+        applies-to: version-updates
+        patterns:
+          - "*"
+        exclude-patterns:
+          - "dependabot/fetch-metadata"
+        update-types:
+          - "patch"
+          - "minor"
+
+      github-actions-review:
+        applies-to: version-updates
+        patterns:
+          - "*"
+    open-pull-requests-limit: 5
