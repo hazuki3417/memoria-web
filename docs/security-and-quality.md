@@ -1,6 +1,6 @@
 # Security and Quality設定
 
-この文書は、memoria-webをprivate repositoryのまま運用し、GitHub管理画面で確認・設定する項目をまとめたものです。GitHubプランによって利用できる機能が異なります。
+この文書は、Private Repository・GitHub Proで運用するmemoria-webのGitHub管理画面で確認・設定する項目をまとめたものです。共通方針は`memoria-design/content/ci-cd.mdx`および`content/branch-strategy.mdx`を正本とします。
 
 ## 1. セキュリティ機能
 
@@ -13,23 +13,21 @@
 - Push protection
 - Private vulnerability reporting
 
-Dependabotの定期的なversion updatesは`.github/dependabot.yml`で管理します。npmとGitHub Actionsを週次で確認し、更新PRは通常のQuality Gateで検証します。Dependabotの自動生成タイトルは日本語規約の例外です。
+Dependabotの定期的なversion updatesは`.github/dependabot.yml`で管理します。npmは日次、GitHub Actionsは週次で確認し、更新PRは通常のQuality Gateで検証します。Dependabotの自動生成タイトルは日本語規約の例外です。
 
 Private vulnerability reportingを有効にした後、`Security` → `Advisories`から非公開報告フォームが利用できることを確認します。
 
 ## 2. Code scanning
 
-private repositoryでCode scanningを利用できるかは、現在のGitHubプランとリポジトリ設定に依存します。利用可能と確認できるまではCodeQL workflowを追加しません。利用可能になった場合はDefault setupとAdvanced setupを重複して有効にしません。
+Private Repository・GitHub Proの運用ではCodeQLによるCode scanningを採用しません。CodeQL Workflowと関連設定・必須checkは設けません。
 
 ## 3. Quality Gate
 
-Quality Gateの一時停止・再開に関する**全Repository共通の運用ルール**は、`memoria-design/content/test-design.mdx`を正本とします。この文書では共通ルールを重複記載しません。
-
-Web固有の検査対象と実行条件は、WebのQuality Gate詳細設計で定義します。
+Quality Gateの共通原則は`memoria-design/content/ci-cd.mdx`を正本とします。Webの実行可能な検査対象・実行条件は`.github/workflows/quality-gate.yml`と`.github/config/path-filters.json`で管理します。
 
 ## 4. ブランチRuleset
 
-`develop`と`main`に対するRulesetでrequired checkを設定する場合は、Quality Gate再開後に実際に成功したworkflowのチェック名を選択します。停止中のworkflowをrequired checkとして要求しないよう、既存Rulesetとの整合を確認します。
+`develop`と`main`のRulesetでは`Quality Gate Result`を必須checkとします。`develop`にはDependabot自動mergeの厳格な成立条件に従い`Dependabot Auto-merge Policy`も要求します。実際の設定はCIでcheck名と成功を確認したうえで行います。
 
 ## 5. 設定確認
 
