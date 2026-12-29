@@ -82,7 +82,9 @@ CIでComposeの設定、Docker imageのbuild、公開ログイン画面のlocalh
 
 ### Development向けGHCRイメージ
 
-`develop`統合後のNext.js Build Workflowは、既存のCompose image buildと`/login`起動確認が成功した場合だけ、発行専用Jobで`ghcr.io/hazuki3417/memoria-web:<commit-sha>`をGHCRへPushします。Pull Requestでは公開せず、GHCRに対する`packages: write`権限は発行Jobに限定します。Private Packageを維持し、最初のPublish時はGitHub PackagesのRepository連携とActions権限を確認します。
+手動公開の入口は`deploy-to-ghcr.yml`とし、発行用workflowは直接dispatchできない構成とします。
+
+`develop`のDevelopment用GHCR公開は、通常のQuality Gateとは分離した手動workflowで行います。同commitの必須Quality Gateがすべて成功した後に、再利用可能な`publish-image.yml`が`ghcr.io/hazuki3417/memoria-web:<commit-sha>`を公開します。Pull Requestや通常のpushでは公開せず、`packages: write`権限は発行jobに限定します。SHA tagが既に存在する場合はsource・revision・platform・digestを確認して再利用し、上書きしません。Private Packageを維持し、最初のPublish時はGitHub PackagesのRepository連携とActions権限を確認します。
 
 EC2上での実行には、GitHub ActionsのPush結果で確認したManifest Digestを`ghcr.io/hazuki3417/memoria-web@sha256:...`形式で指定します。各環境への反映は自動化せず、`memoria-IaC/runtime/development/pull-images.sh`による認証付き手動Pullと既存起動Scriptを使用します。EC2にRegistry Credentialを常時保存しません。Build Jobの検証とGHCR発行・実環境でのログイン・画像操作の検証は別です。
 

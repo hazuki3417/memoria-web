@@ -1,0 +1,74 @@
+name: Publish image
+
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  image:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    permissions:
+      contents: read
+      packages: write
+    env:
+      IMAGE: ghcr.io/hazuki3417/memoria-web
+      RELEASE_SHA: ${{ github.sha }}
+    steps:
+      - name: Require manual Development publication
+        run: |
+          set -euo pipefail
+          test "$GITHUB_EVENT_NAME" = workflow_dispatch
+          test "$GITHUB_REF" = refs/heads/develop
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ github.token }}
+      - name: Check for existing immutable SHA tag
+        id: existing
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          digest=$(python3 .github/scripts/registry-inspect.py "$RELEASE_SHA")
+          echo "digest=$digest" >> "$GITHUB_OUTPUT"
+      - name: Build linux/amd64 runtime image
+        if: steps.existing.outputs.digest == ''
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          file: docker/runtime/Dockerfile
+          platforms: linux/amd64
+          tags: ${{ env.IMAGE }}:${{ github.sha }}
+          push: false
+          load: true
+          labels: |
+            org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+            org.opencontainers.image.revision=${{ github.sha }}
+          cache-from: type=gha,scope=web
+          cache-to: type=gha,mode=max,scope=web
+      - name: Verify the exact image to be published
+        if: steps.existing.outputs.digest == ''
+        run: bash scripts/ci/verify-runtime-image.sh "$IMAGE:$RELEASE_SHA"
+      - name: Publish or reuse immutable SHA tag
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EXISTING_DIGEST: ${{ steps.existing.outputs.digest }}
+        run: |
+          set -euo pipefail
+          if [[ -z "$EXISTING_DIGEST" ]]; then
+            docker push "$IMAGE:$RELEASE_SHA" | tee "$RUNNER_TEMP/ghcr-push.log"
+            digest=$(sed -nE 's/.*digest: (sha256:[0-9a-f]{64}).*/\1/p' "$RUNNER_TEMP/ghcr-push.log" | tail -n 1)
+          else
+            digest="$EXISTING_DIGEST"
+          fi
+          [[ "$digest" =~ ^sha256:[0-9a-f]{64}$ ]]
+          test "$(python3 .github/scripts/registry-inspect.py "$RELEASE_SHA")" = "$digest"
+          printf 'Image: `%s@%s`\n' "$IMAGE" "$digest" >> "$GITHUB_STEP_SUMMARY"
