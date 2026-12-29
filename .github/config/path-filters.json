@@ -1,0 +1,84 @@
+{
+  "all": [
+    "^\\.github/",
+    "^scripts/ci/",
+    "^package(-lock)?\\.json$",
+    "^tsconfig\\.json$",
+    "^biome\\.json$",
+    "^next\\.config\\.mjs$",
+    "^codegen\\.ts$",
+    "^orval\\.config\\.ts$",
+    "^scripts/link-dev-assets\\.mjs$",
+    "^devbox(\\.json|\\.lock)$",
+    "^docker/",
+    "^docker-compose.*\\.ya?ml$",
+    "^compose\\.ya?ml$",
+    "^\\.dockerignore$"
+  ],
+  "ignored": [
+    "^README\\.md$",
+    "^docs/.*\\.mdx?$"
+  ],
+  "build": {
+    "include": [
+      "^src/",
+      "^public/",
+      "^storybook-assets/"
+    ],
+    "exclude": [
+      "\\.stories\\.[^/]+$"
+    ]
+  },
+  "interaction": {
+    "include": [
+      "^src/",
+      "^public/",
+      "^storybook-assets/",
+      "^\\.storybook/",
+      "^vitest\\.storybook\\.config\\.ts$"
+    ],
+    "exclude": []
+  },
+  "typecheck": {
+    "include": [
+      "^src/",
+      "^\\.storybook/",
+      "^tests/",
+      "^e2e/",
+      "^vitest.*\\.(ts|mts)$",
+      "^playwright\\.vrt\\.config\\.ts$"
+    ],
+    "exclude": []
+  },
+  "unit-test": {
+    "include": [
+      "^src/",
+      "^vitest\\.config\\.ts$",
+      "^vitest\\.shims\\.d\\.ts$"
+    ],
+    "exclude": [
+      "\\.stories\\.[^/]+$"
+    ]
+  },
+  "vrt": {
+    "include": [
+      "^src/",
+      "^public/",
+      "^storybook-assets/",
+      "^\\.storybook/",
+      "^tests/vrt/",
+      "^scripts/vrt/",
+      "^playwright\\.vrt\\.config\\.ts$"
+    ],
+    "exclude": []
+  },
+  "lint": {
+    "include": [
+      "^src/.*\\.tsx?$"
+    ],
+    "exclude": [],
+    "full": [
+      "^biome\\.json$"
+    ]
+  }
+}

@@ -1,0 +1,105 @@
+name: CI / Quality Gate
+
+on:
+  pull_request:
+    branches: [develop, main]
+  push:
+    branches: [develop, main]
+  workflow_dispatch:
+  workflow_call:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: quality-gate-${{ github.event_name }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  detect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      plan: ${{ steps.plan.outputs.plan }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Test quality gate planning and result validation
+        run: bash scripts/ci/test-path-filters.sh
+      - name: Determine required checks
+        id: plan
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          PR_BASE_REF: ${{ github.event.pull_request.base.ref }}
+          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ "$EVENT_NAME" == pull_request && "$PR_BASE_REF" == develop ]]; then
+            plan=$(bash scripts/ci/detect-changes.sh "$PR_BASE_SHA" "$PR_HEAD_SHA")
+          else
+            plan=$(bash scripts/ci/detect-changes.sh)
+          fi
+          printf 'plan=%s\n' "$plan" >> "$GITHUB_OUTPUT"
+          jq . <<< "$plan"
+
+  dependabot-policy-test:
+    uses: ./.github/workflows/dependabot-policy-test.yml
+
+  lint:
+    needs: detect
+    if: ${{ fromJSON(needs.detect.outputs.plan).lint.mode != 'skip' }}
+    uses: ./.github/workflows/frontend-lint.yml
+    with:
+      mode: ${{ fromJSON(needs.detect.outputs.plan).lint.mode }}
+
+  typecheck:
+    needs: detect
+    if: ${{ fromJSON(needs.detect.outputs.plan)['typecheck'] == true }}
+    uses: ./.github/workflows/typecheck.yml
+
+  unit-test:
+    needs: detect
+    if: ${{ fromJSON(needs.detect.outputs.plan)['unit-test'] == true }}
+    uses: ./.github/workflows/unit-test.yml
+
+  build:
+    needs: detect
+    if: ${{ fromJSON(needs.detect.outputs.plan)['build'] == true }}
+    uses: ./.github/workflows/build.yml
+
+  interaction:
+    needs: detect
+    if: ${{ fromJSON(needs.detect.outputs.plan)['interaction'] == true }}
+    uses: ./.github/workflows/interaction.yml
+
+  vrt:
+    needs: detect
+    if: ${{ fromJSON(needs.detect.outputs.plan)['vrt'] == true }}
+    uses: ./.github/workflows/vrt-compose.yml
+    with:
+      mode: compare
+
+  required:
+    name: Quality Gate Result
+    if: always()
+    needs: [detect, lint, typecheck, unit-test, build, interaction, vrt, dependabot-policy-test]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - name: Verify expected and actual checks
+        env:
+          PLAN: ${{ needs.detect.outputs.plan }}
+          RESULTS: ${{ toJSON(needs) }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          printf '%s\n' "$PLAN" > "$RUNNER_TEMP/ci-plan.json"
+          printf '%s\n' "$RESULTS" > "$RUNNER_TEMP/ci-results.json"
+          bash scripts/ci/check-gate-results.sh "$RUNNER_TEMP/ci-plan.json" "$RUNNER_TEMP/ci-results.json"

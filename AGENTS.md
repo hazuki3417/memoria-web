@@ -89,7 +89,7 @@ Storybookは`npm run dev:storybook`で起動します。シークレット、ロ
 
 ## 検証
 
-Quality Gateは再実装期間中のため一時停止しています。変更内容に応じてローカルでBiome、TypeScript、Vitest、Next.js build、Storybook build、VRTを実行します。
+GitHub Actionsは`CI / Quality Gate`により既存のTypecheck・Unit Test・Next.js build・Storybook Interaction・VRTとBiome lintを集約します。必須checkの強制はCIの実行結果と安定性を確認してから有効化します。通常PRでは変更内容に応じて実行し、未知の変更や統合後・Release PRでは全checkを実行します。変更内容に応じてローカルでBiome、TypeScript、Vitest、Next.js build、Storybook build、VRTを実行します。
 
 ```sh
 npm run check

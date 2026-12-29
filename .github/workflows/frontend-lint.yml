@@ -1,0 +1,39 @@
+name: CI / Frontend Lint
+
+on:
+  workflow_call:
+    inputs:
+      mode:
+        type: string
+        default: full
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci
+      - name: Lint frontend
+        env:
+          LINT_MODE: ${{ inputs.mode || 'full' }}
+          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        shell: bash
+        run: |
+          case "$LINT_MODE" in
+            changed) bash scripts/ci/lint-frontend.sh "$PR_BASE_SHA" "$PR_HEAD_SHA" ;;
+            full) bash scripts/ci/lint-frontend.sh ;;
+            *) echo "Invalid Lint mode: $LINT_MODE" >&2; exit 1 ;;
+          esac

@@ -1,24 +1,11 @@
 name: CI / Visual Regression
 
 on:
-  pull_request:
-    branches: [develop]
-    paths:
-      - "src/components/**"
-      - "src/features/**"
-      - "src/prototypes/**"
-      - "src/lib/**"
-      - "src/providers/**"
-      - "src/infrastructure/**"
-      - "src/app/globals.css"
-      - "src/app/layout.tsx"
-      - "package.json"
-      - "package-lock.json"
-      - "tests/vrt/**"
-      - "scripts/vrt/**"
-      - "playwright.vrt.config.ts"
-      - "compose.yaml"
-      - ".storybook/**"
+  workflow_call:
+    inputs:
+      mode:
+        type: string
+        default: compare
   workflow_dispatch:
     inputs:
       mode:
@@ -38,7 +25,18 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Validate VRT mode
+        env:
+          MODE: ${{ inputs.mode }}
+        run: |
+          case "$MODE" in
+            compare) ;;
+            generate) test "$GITHUB_EVENT_NAME" = workflow_dispatch ;;
+            *) echo "Unsupported VRT mode" >&2; exit 1 ;;
+          esac
       - name: Verify Compose configuration
         run: docker compose --profile vrt config --quiet
       - name: Inspect image runtime and fonts
@@ -48,14 +46,14 @@ jobs:
             fc-list | head -n 10 || true
           '
       - name: Compare approved VRT baselines
-        if: github.event_name != 'workflow_dispatch' || inputs.mode == 'compare'
+        if: inputs.mode != 'generate'
         run: docker compose --profile vrt run --rm vrt
       - name: Generate candidate baselines (manual only)
         if: github.event_name == 'workflow_dispatch' && inputs.mode == 'generate'
         run: docker compose --profile vrt run --rm -e VRT_UPDATE=1 vrt
       - name: Upload Playwright diagnostics
         if: always()
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: vrt-compose-diagnostics
           path: |
@@ -65,7 +63,7 @@ jobs:
           retention-days: 7
       - name: Upload candidate baselines for review (not approved)
         if: github.event_name == 'workflow_dispatch' && inputs.mode == 'generate'
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: vrt-candidate-baselines-unapproved
           path: tests/vrt/baselines/

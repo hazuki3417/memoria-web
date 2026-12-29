@@ -1,13 +1,7 @@
 name: CI / Dependabot Policy Test
 
 on:
-  pull_request:
-    branches: [develop, main]
-    paths:
-      - 'scripts/ci/dependabot-policy.jq'
-      - 'scripts/ci/test-dependabot-policy.sh'
-      - '.github/workflows/dependabot-policy.yml'
-      - '.github/workflows/dependabot-policy-test.yml'
+  workflow_call:
   workflow_dispatch:
 
 permissions:

@@ -41,7 +41,7 @@ Devbox shellを終了する場合は`exit`を実行します。
 
 ## 検証
 
-Quality Gateは再実装期間中のため一時停止しています。ローカルでは変更内容に応じて次を実行します。
+GitHub Actionsの`CI / Quality Gate`はBiome lint、TypeScript、Vitest、Next.js build、Storybook Interaction、VRTとDependabot判定testを実行し、`Quality Gate Result`で必要な結果を集約します。通常PRの変更判定は`.github/config/path-filters.json`、統合後・Release PR・手動実行は全checkが対象です。Rulesetへの必須化はCI結果の確認後に行います。VRTのBaseline生成は引き続き専用の手動経路を使用します。ローカルでは変更内容に応じて次を実行します。
 
 ```sh
 npm run check
